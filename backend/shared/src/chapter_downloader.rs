@@ -69,7 +69,7 @@ fn looks_like_html(bytes: &[u8]) -> bool {
     MARKERS.iter().any(|marker| {
         window.windows(marker.len()).enumerate().any(|(at, part)| {
             part.eq_ignore_ascii_case(marker)
-                && window.get(at + marker.len()).is_none_or(|next| {
+                && rest.get(at + marker.len()).is_none_or(|next| {
                     matches!(next, b'>' | b'/' | b' ' | b'\t' | b'\r' | b'\n' | b'\x0c')
                 })
         })
@@ -398,7 +398,8 @@ where
                                     .get(reqwest::header::CONTENT_TYPE)
                                     .and_then(|value| value.to_str().ok())
                                     .is_some_and(|value| {
-                                        value.to_ascii_lowercase().contains("text/html")
+                                        let essence = value.split(';').next().unwrap_or_default();
+                                        essence.trim().eq_ignore_ascii_case("text/html")
                                     });
 
                                 let response_bytes = response.bytes().await?;
