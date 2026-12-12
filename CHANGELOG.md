@@ -1,3 +1,10 @@
+## [1.43.11](https://github.com/yuuki-kagura/rakuyomi/compare/v1.43.10...v1.43.11) (2026-12-12)
+
+
+### Bug Fixes
+
+* **net:** return the HTTP status code instead of a store handle ([#23](https://github.com/yuuki-kagura/rakuyomi/issues/23)) ([03896eb](https://github.com/yuuki-kagura/rakuyomi/commit/03896eb3b511de78021ec07e2ddf2614cbb6326d))
+
 ## [1.43.10](https://github.com/yuuki-kagura/rakuyomi/compare/v1.43.9...v1.43.10) (2026-12-10)
 
 
