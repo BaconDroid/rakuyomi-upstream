@@ -1,3 +1,10 @@
+## [1.43.12](https://github.com/yuuki-kagura/rakuyomi/compare/v1.43.11...v1.43.12) (2026-12-13)
+
+
+### Bug Fixes
+
+* **downloader:** reject HTML bodies in the final CBZ guard ([#24](https://github.com/yuuki-kagura/rakuyomi/issues/24)) ([4a52cc2](https://github.com/yuuki-kagura/rakuyomi/commit/4a52cc270981f6f1abf04acb2193b94e38faa8f2))
+
 ## [1.43.11](https://github.com/yuuki-kagura/rakuyomi/compare/v1.43.10...v1.43.11) (2026-12-12)
 
 
