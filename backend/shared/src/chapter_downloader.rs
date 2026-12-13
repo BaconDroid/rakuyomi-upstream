@@ -30,6 +30,52 @@ use crate::{
     },
 };
 
+fn is_html_page(bytes: &[u8], html_content_type: bool) -> bool {
+    looks_like_html(bytes) || (html_content_type && detect_image_extension(bytes).is_none())
+}
+
+fn looks_like_html(bytes: &[u8]) -> bool {
+    let mut rest = bytes;
+    if let Some(stripped) = rest.strip_prefix(b"\xef\xbb\xbf") {
+        rest = stripped;
+    }
+
+    loop {
+        rest = rest.trim_ascii_start();
+        let Some(comment) = rest.strip_prefix(b"<!--") else {
+            break;
+        };
+        let Some(end) = comment.windows(3).position(|window| window == b"-->") else {
+            return true;
+        };
+        rest = &comment[end + 3..];
+    }
+
+    if rest.first() != Some(&b'<') {
+        return false;
+    }
+
+    const SCAN_LEN: usize = 512;
+    const MARKERS: [&[u8]; 6] = [
+        b"<!doctype html",
+        b"<html",
+        b"<head",
+        b"<body",
+        b"<meta",
+        b"<script",
+    ];
+
+    let window = &rest[..rest.len().min(SCAN_LEN)];
+    MARKERS.iter().any(|marker| {
+        window.windows(marker.len()).enumerate().any(|(at, part)| {
+            part.eq_ignore_ascii_case(marker)
+                && rest.get(at + marker.len()).is_none_or(|next| {
+                    matches!(next, b'>' | b'/' | b' ' | b'\t' | b'\r' | b'\n' | b'\x0c')
+                })
+        })
+    })
+}
+
 #[derive(serde::Serialize, serde::Deserialize, Debug)]
 pub struct DownloadError {
     pub page_index: usize,
@@ -257,6 +303,7 @@ where
 
                             // TODO we could stream the data from the client into the file
                             // would save a bit of memory but i dont think its a big deal
+                            let mut html_content_type = false;
                             let response_bytes = if matches!(
                                 &source.backend,
                                 crate::source::SourceBackend::Keiyoushi(_)
@@ -347,6 +394,13 @@ where
 
                                 let status = response.status();
                                 let headers = response.headers().clone();
+                                html_content_type = headers
+                                    .get(reqwest::header::CONTENT_TYPE)
+                                    .and_then(|value| value.to_str().ok())
+                                    .is_some_and(|value| {
+                                        let essence = value.split(';').next().unwrap_or_default();
+                                        essence.trim().eq_ignore_ascii_case("text/html")
+                                    });
 
                                 let response_bytes = response.bytes().await?;
 
@@ -438,6 +492,26 @@ where
                             } else {
                                 final_bytes
                             };
+
+                            if is_html_page(&final_bytes, html_content_type) {
+                                let reason =
+                                    "image server returned HTML instead of an image".to_string();
+                                let err = DownloadError {
+                                    page_index: page.index,
+                                    url: page_url
+                                        .as_ref()
+                                        .map(ToString::to_string)
+                                        .unwrap_or_default(),
+                                    reason: reason.clone(),
+                                    attempts: 1,
+                                };
+                                return Ok((
+                                    page.index,
+                                    format!("{:0>page_index_width$}.jpg", page.index),
+                                    generate_error_image("Error", &reason, 500, 667)?,
+                                    Some(err),
+                                ));
+                            }
 
                             Ok::<_, anyhow::Error>((page.index, filename, final_bytes, error_info))
                         }
