@@ -58,6 +58,16 @@ function AndroidServer:getLogBuffer()
   return self.logBuffer
 end
 
+--- Whether the companion service answers a health check.
+--- @return boolean
+function AndroidServer:isAlive()
+  local ok, resp = pcall(function()
+    return self:request({ path = "/health-check", timeout_seconds = 1 })
+  end)
+
+  return ok and resp ~= nil and resp.type == "RESPONSE"
+end
+
 function AndroidServer:stop()
   local android = require("android")
   android.openLink("rakuyomi_bridge://stop")
