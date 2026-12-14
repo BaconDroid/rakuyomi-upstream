@@ -38,7 +38,12 @@ function AndroidServer:request(request)
   if request.body then
     request_table.source = ltn12.source.string(request.body)
   end
+  -- socket.http on the pinned LuaSocket reads _M.TIMEOUT, not reqt.timeout,
+  -- so the per-request value only lands here; restore it whatever comes back.
+  local previous_timeout = socket_http.TIMEOUT
+  socket_http.TIMEOUT = request.timeout_seconds or 60
   local ok, status = socket_http.request(request_table)
+  socket_http.TIMEOUT = previous_timeout
 
   if not ok then
     return {
