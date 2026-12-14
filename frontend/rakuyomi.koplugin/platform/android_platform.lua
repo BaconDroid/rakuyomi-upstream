@@ -42,8 +42,11 @@ function AndroidServer:request(request)
   -- so the per-request value only lands here; restore it whatever comes back.
   local previous_timeout = socket_http.TIMEOUT
   socket_http.TIMEOUT = request.timeout_seconds or 60
-  local ok, status = socket_http.request(request_table)
+  local call_ok, ok, status = pcall(socket_http.request, request_table)
   socket_http.TIMEOUT = previous_timeout
+  if not call_ok then
+    error(ok, 0)
+  end
 
   if not ok then
     return {
