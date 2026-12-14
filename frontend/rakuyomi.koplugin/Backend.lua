@@ -287,7 +287,7 @@ end
 
 ---@return boolean
 function Backend.running()
-  return Backend.server ~= nil and Backend.server:isAlive()
+  return Backend.server ~= nil and (Backend.server.isAlive == nil or Backend.server:isAlive())
 end
 
 --- @class SourceInformation
